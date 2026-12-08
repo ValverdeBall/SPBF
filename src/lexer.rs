@@ -77,12 +77,16 @@ impl Lexer {
         }
     }
 
-    fn error(&self, message: impl Into<String>) -> Diagnostic {
+    fn error_at(&self, line: usize, col: usize, message: impl Into<String>) -> Diagnostic {
         Diagnostic {
-            line: self.start_line,
-            col: self.start_col,
+            line,
+            col,
             message: message.into(),
         }
+    }
+
+    fn error(&self, message: impl Into<String>) -> Diagnostic {
+        self.error_at(self.start_line, self.start_col, message)
     }
 
     fn token(&self, kind: TokenKind) -> Token {
@@ -129,6 +133,55 @@ impl Lexer {
         }
 
         Ok(TokenKind::Int(text))
+    }
+
+    fn escape(&mut self, line: usize, col: usize) -> Result<char, Diagnostic> {
+        match self.advance() {
+            Some('n') => Ok('\n'),
+            Some('t') => Ok('\t'),
+            Some('r') => Ok('\r'),
+            Some('"') => Ok('"'),
+            Some('\'') => Ok('\''),
+            Some('\\') => Ok('\\'),
+            Some(other) => Err(self.error_at(line, col, format!("unknown escape '\\{}'", other))),
+            None => Err(self.error("unterminated string")),
+        }
+    }
+
+    fn string(&mut self, quote: char) -> Result<TokenKind, Diagnostic> {
+        let triple = self.peek() == Some(quote) && self.peek_next() == Some(quote);
+        if triple {
+            self.advance();
+            self.advance();
+        }
+
+        let mut text = String::new();
+        loop {
+            let (line, col) = (self.line, self.col);
+            let c = match self.advance() {
+                Some(c) => c,
+                None => return Err(self.error("Unterminated string, close it")),
+            };
+
+            match c {
+                c if c == quote => {
+                    if !triple {
+                        break;
+                    }
+                    if self.peek() == Some(quote) && self.peek_next() == Some(quote) {
+                        self.advance();
+                        self.advance();
+                        break;
+                    }
+                    text.push(c);
+                }
+                '\n' if !triple => return Err(self.error("Unterminated string, close it")),
+                '\\' => text.push(self.escape(line, col)?),
+                other => text.push(other),
+            }
+        }
+
+        Ok(TokenKind::Str(text))
     }
 
     fn identifier(&mut self, first: char) -> TokenKind {
@@ -182,6 +235,7 @@ impl Lexer {
             '&' => self.doubled('&', TokenKind::And)?,
             '|' => self.doubled('|', TokenKind::Or)?,
 
+            '"' | '\'' => self.string(c)?,
             d if d.is_ascii_digit() => self.number(d)?,
             a if a.is_alphabetic() || a == '_' => self.identifier(a),
 

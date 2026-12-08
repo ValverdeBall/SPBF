@@ -44,7 +44,7 @@ catch e
 Early development. The language design is settled; the implementation is being built bottom-up.
 
 - [x] Token and diagnostic types
-- [ ] Lexer (numbers, operators, identifiers, and columns done; strings, newlines and indentation next)
+- [ ] Lexer (numbers, operators, identifiers, columns and strings are done; newlines and indentation next)
 - [ ] Parser and AST
 - [ ] Register-based bytecode compiler and interpreter
 - [ ] `.sp` bytecode files
