@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use crate::error::Diagnostic;
 use crate::token::{Token, TokenKind};
 
@@ -8,6 +10,10 @@ pub struct Lexer {
     col: usize,
     start_line: usize,
     start_col: usize,
+    indents: Vec<usize>,
+    pending: VecDeque<Token>,
+    depth: usize,
+    at_line_start: bool,
 }
 
 impl Lexer {
@@ -19,6 +25,10 @@ impl Lexer {
             col: 1,
             start_line: 1,
             start_col: 1,
+            indents: vec![0],
+            pending: VecDeque::new(),
+            depth: 0,
+            at_line_start: true,
         }
     }
 
@@ -100,7 +110,10 @@ impl Lexer {
     fn skip_trivia(&mut self) {
         loop {
             match self.peek() {
-                Some(' ') | Some('\r') | Some('\n') => {
+                Some(' ') | Some('\r') => {
+                    self.advance();
+                }
+                Some('\n') if self.depth > 0 => {
                     self.advance();
                 }
                 Some('/') if self.peek_next() == Some('/') => {
@@ -114,6 +127,76 @@ impl Lexer {
                 _ => break,
             }
         }
+    }
+
+    fn current_indent(&self) -> usize {
+        self.indents.last().copied().unwrap_or(0)
+    }
+
+    fn line_start(&mut self) -> Result<(), Diagnostic> {
+        loop {
+            let mut width = 0;
+            while self.peek() == Some(' ') {
+                self.advance();
+                width += 1;
+            }
+            self.start_line = self.line;
+            self.start_col = self.col;
+
+            match self.peek() {
+                Some('\t') => {
+                    return Err(self.error("Tabs are not allowed in indentation, use spaces"));
+                }
+                Some('\n') | Some('\r') => {
+                    self.advance();
+                    continue;
+                }
+                Some('/') if self.peek_next() == Some('/') => {
+                    while let Some(c) = self.peek() {
+                        if c == '\n' {
+                            break;
+                        }
+                        self.advance();
+                    }
+                    continue;
+                }
+                None => return Ok(()),
+                Some(_) => {}
+            }
+
+            self.at_line_start = false;
+            if width > self.current_indent() {
+                self.indents.push(width);
+                self.pending.push_back(self.token(TokenKind::Indent));
+            } else {
+                while width < self.current_indent() {
+                    self.indents.pop();
+                    self.pending.push_back(self.token(TokenKind::Dedent));
+                }
+                if width != self.current_indent() {
+                    return Err(self.error("Inconsistent indendation"));
+                }
+            }
+            return Ok(());
+        }
+    }
+
+    fn end_of_file(&mut self) -> Result<Token, Diagnostic> {
+        if self.depth > 0 {
+            return Err(self.error("unclosed bracket"));
+        }
+        if !self.at_line_start {
+            self.at_line_start = true;
+            self.pending.push_back(self.token(TokenKind::Newline));
+        }
+        while self.indents.len() > 1 {
+            self.indents.pop();
+            self.pending.push_back(self.token(TokenKind::Dedent));
+        }
+        Ok(self
+            .pending
+            .pop_front()
+            .unwrap_or_else(|| self.token(TokenKind::Eof)))
     }
 
     fn number(&mut self, first: char) -> Result<TokenKind, Diagnostic> {
@@ -144,7 +227,7 @@ impl Lexer {
             Some('\'') => Ok('\''),
             Some('\\') => Ok('\\'),
             Some(other) => Err(self.error_at(line, col, format!("unknown escape '\\{}'", other))),
-            None => Err(self.error("unterminated string")),
+            None => Err(self.error("Unterminated string")),
         }
     }
 
@@ -192,15 +275,24 @@ impl Lexer {
     }
 
     pub fn next_token(&mut self) -> Result<Token, Diagnostic> {
+        if let Some(token) = self.pending.pop_front() {
+            return Ok(token);
+        }
+
+        if self.at_line_start {
+            self.line_start()?;
+            if let Some(token) = self.pending.pop_front() {
+                return Ok(token);
+            }
+        }
+
         self.skip_trivia();
         self.start_line = self.line;
         self.start_col = self.col;
 
         let c = match self.advance() {
             Some(c) => c,
-            None => {
-                return Ok(self.token(TokenKind::Eof));
-            }
+            None => return self.end_of_file(),
         };
 
         let kind = match c {
@@ -235,12 +327,24 @@ impl Lexer {
             '&' => self.doubled('&', TokenKind::And)?,
             '|' => self.doubled('|', TokenKind::Or)?,
 
+            '\n' => {
+                self.at_line_start = true;
+                TokenKind::Newline
+            }
+            '\t' => return Err(self.error("Tabs are not allowed, use spaces")),
             '"' | '\'' => self.string(c)?,
             d if d.is_ascii_digit() => self.number(d)?,
             a if a.is_alphabetic() || a == '_' => self.identifier(a),
 
             other => return Err(self.error(format!("unexpected character '{}'", other))),
         };
+        match kind {
+            TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace => self.depth += 1,
+            TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => {
+                self.depth = self.depth.saturating_sub(1)
+            }
+            _ => {}
+        }
 
         Ok(self.token(kind))
     }
