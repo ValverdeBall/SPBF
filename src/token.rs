@@ -32,9 +32,12 @@ pub enum TokenKind {
     Try,
     Catch,
     Throw,
+    Match,
 
     Dot,
     Equal,
+    Arrow,
+    FatArrow,
     Plus,
     Minus,
     Star,

@@ -19,7 +19,11 @@ pub struct Lexer {
 impl Lexer {
     pub fn new(source: &str) -> Self {
         Lexer {
-            chars: source.chars().collect(),
+            chars: source
+                .strip_prefix('\u{feff}')
+                .unwrap_or(source)
+                .chars()
+                .collect(),
             pos: 0,
             line: 1,
             col: 1,
@@ -83,7 +87,7 @@ impl Lexer {
         if self.match_char(c) {
             Ok(kind)
         } else {
-            Err(self.error(format!("unexpected '{}', did you mean '{}{}'", c, c, c)))
+            Err(self.error(format!("Unexpected '{}', did you mean '{}{}'", c, c, c)))
         }
     }
 
@@ -174,7 +178,7 @@ impl Lexer {
                     self.pending.push_back(self.token(TokenKind::Dedent));
                 }
                 if width != self.current_indent() {
-                    return Err(self.error("Inconsistent indendation"));
+                    return Err(self.error("Inconsistent indentation"));
                 }
             }
             return Ok(());
@@ -183,7 +187,7 @@ impl Lexer {
 
     fn end_of_file(&mut self) -> Result<Token, Diagnostic> {
         if self.depth > 0 {
-            return Err(self.error("unclosed bracket"));
+            return Err(self.error("Unclosed bracket"));
         }
         if !self.at_line_start {
             self.at_line_start = true;
@@ -226,9 +230,25 @@ impl Lexer {
             Some('"') => Ok('"'),
             Some('\'') => Ok('\''),
             Some('\\') => Ok('\\'),
-            Some(other) => Err(self.error_at(line, col, format!("unknown escape '\\{}'", other))),
+            Some('u') => self.unicode_escape(line, col),
+            Some(other) => Err(self.error_at(line, col, format!("Unknown escape '\\{}'", other))),
             None => Err(self.error("Unterminated string")),
         }
+    }
+
+    fn unicode_escape(&mut self, line: usize, col: usize) -> Result<char, Diagnostic> {
+        if !self.match_char('{') {
+            return Err(self.error_at(line, col, "Expected '{' after '\\u'"));
+        }
+        let mut digits = String::new();
+        self.take_while(&mut digits, |c| c.is_ascii_hexdigit());
+        if !self.match_char('}') {
+            return Err(self.error_at(line, col, "Expected '}' to close '\\u'"));
+        }
+        u32::from_str_radix(&digits, 16)
+            .ok()
+            .and_then(char::from_u32)
+            .ok_or_else(|| self.error_at(line, col, "Invalid unicode code point"))
     }
 
     fn string(&mut self, quote: char) -> Result<TokenKind, Diagnostic> {
@@ -306,11 +326,25 @@ impl Lexer {
             '.' => TokenKind::Dot,
 
             '+' => self.either('=', TokenKind::PlusEqual, TokenKind::Plus),
-            '-' => self.either('=', TokenKind::MinusEqual, TokenKind::Minus),
+            '-' => {
+                if self.match_char('>') {
+                    TokenKind::Arrow
+                } else {
+                    self.either('=', TokenKind::MinusEqual, TokenKind::Minus)
+                }
+            }
             '/' => self.either('=', TokenKind::SlashEqual, TokenKind::Slash),
             '\\' => self.either('=', TokenKind::BackSlashEqual, TokenKind::BackSlash),
             '%' => self.either('=', TokenKind::PercentEqual, TokenKind::Percent),
-            '=' => self.either('=', TokenKind::EqualEqual, TokenKind::Equal),
+            '=' => {
+                if self.match_char('=') {
+                    TokenKind::EqualEqual
+                } else if self.match_char('>') {
+                    TokenKind::FatArrow
+                } else {
+                    TokenKind::Equal
+                }
+            }
             '!' => self.either('=', TokenKind::BangEqual, TokenKind::Bang),
             '<' => self.either('=', TokenKind::LessEqual, TokenKind::Less),
             '>' => self.either('=', TokenKind::GreaterEqual, TokenKind::Greater),
@@ -336,7 +370,7 @@ impl Lexer {
             d if d.is_ascii_digit() => self.number(d)?,
             a if a.is_alphabetic() || a == '_' => self.identifier(a),
 
-            other => return Err(self.error(format!("unexpected character '{}'", other))),
+            other => return Err(self.error(format!("Unexpected character '{}'", other))),
         };
         match kind {
             TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace => self.depth += 1,
@@ -347,6 +381,18 @@ impl Lexer {
         }
 
         Ok(self.token(kind))
+    }
+
+    pub fn tokenize(mut self) -> Result<Vec<Token>, Diagnostic> {
+        let mut tokens = Vec::new();
+        loop {
+            let token = self.next_token()?;
+            let done = token.kind == TokenKind::Eof;
+            tokens.push(token);
+            if done {
+                return Ok(tokens);
+            }
+        }
     }
 }
 
@@ -374,6 +420,7 @@ fn keyword(text: &str) -> Option<TokenKind> {
         "try" => TokenKind::Try,
         "catch" => TokenKind::Catch,
         "throw" => TokenKind::Throw,
+        "match" => TokenKind::Match,
         _ => return None,
     })
 }
