@@ -161,4 +161,208 @@ impl Parser {
         self.expect(close, message)?;
         Ok(items)
     }
+
+    fn peek_ahead(&self, offset: usize) -> &TokenKind {
+        let last = self.tokens.len() - 1;
+        &self.tokens[(self.pos + offset).min(last)].kind
+    }
+
+    fn expect_newline(&mut self) -> Result<(), Diagnostic> {
+        self.expect(TokenKind::Newline, "expected end of line")?;
+        Ok(())
+    }
+
+    fn stmt_at(start: &Token, kind: StmtKind) -> Stmt {
+        Stmt {
+            kind,
+            line: start.line,
+            col: start.col,
+        }
+    }
+
+    fn binary_expr(op: BinaryOp, left: Expr, right: Expr) -> Expr {
+        let (line, col) = (left.line, left.col);
+        Expr {
+            kind: ExprKind::Binary {
+                op,
+                left: Box::new(left),
+                right: Box::new(right),
+            },
+            line,
+            col,
+        }
+    }
+
+    fn binary_level(
+        &mut self,
+        next: fn(&mut Self) -> Result<Expr, Diagnostic>,
+        ops: &[(TokenKind, BinaryOp)],
+    ) -> Result<Expr, Diagnostic> {
+        let mut left = next(self)?;
+        while let Some(op) = self.match_binary_op(ops) {
+            let right = next(self)?;
+            left = Self::binary_expr(op, left, right);
+        }
+        Ok(left)
+    }
+
+    fn match_binary_op(&mut self, ops: &[(TokenKind, BinaryOp)]) -> Option<BinaryOp> {
+        for (kind, op) in ops {
+            if self.eat(kind) {
+                return Some(*op);
+            }
+        }
+        None
+    }
+
+    fn parse_coalesce(&mut self) -> Result<Expr, Diagnostic> {
+        let mut value = self.parse_or()?;
+        while self.eat(&TokenKind::QuestionQuestion) {
+            let fallback = self.parse_or()?;
+            let (line, col) = (value.line, value.col);
+            value = Expr {
+                kind: ExprKind::Coalesce {
+                    value: Box::new(value),
+                    fallback: Box::new(fallback),
+                },
+                line,
+                col,
+            };
+        }
+        Ok(value)
+    }
+
+    fn parse_or(&mut self) -> Result<Expr, Diagnostic> {
+        self.binary_level(Self::parse_and, &[(TokenKind::Or, BinaryOp::Or)])
+    }
+
+    fn parse_and(&mut self) -> Result<Expr, Diagnostic> {
+        self.binary_level(Self::parse_not, &[(TokenKind::And, BinaryOp::And)])
+    }
+
+    fn parse_not(&mut self) -> Result<Expr, Diagnostic> {
+        if self.check(&TokenKind::Not) || self.check(&TokenKind::Bang) {
+            let token = self.advance();
+            let operand = self.parse_not()?;
+            return Ok(Expr {
+                kind: ExprKind::Unary {
+                    op: UnaryOp::Not,
+                    operand: Box::new(operand),
+                },
+                line: token.line,
+                col: token.col,
+            });
+        }
+        self.parse_comparison()
+    }
+
+    fn parse_comparison(&mut self) -> Result<Expr, Diagnostic> {
+        let first = self.parse_additive()?;
+        let mut rest = Vec::new();
+        while let Some(op) = self.compare_op() {
+            self.advance();
+            rest.push((op, self.parse_additive()?));
+        }
+        if rest.is_empty() {
+            return Ok(first);
+        }
+        let (line, col) = (first.line, first.col);
+        Ok(Expr {
+            kind: ExprKind::Compare {
+                first: Box::new(first),
+                rest,
+            },
+            line,
+            col,
+        })
+    }
+
+    fn compare_op(&self) -> Option<CompareOp> {
+        Some(match self.peek_kind() {
+            TokenKind::EqualEqual => CompareOp::Eq,
+            TokenKind::BangEqual => CompareOp::Ne,
+            TokenKind::Less => CompareOp::Lt,
+            TokenKind::Greater => CompareOp::Gt,
+            TokenKind::LessEqual => CompareOp::Le,
+            TokenKind::GreaterEqual => CompareOp::Ge,
+            TokenKind::In => CompareOp::In,
+            _ => return None,
+        })
+    }
+
+    fn parse_additive(&mut self) -> Result<Expr, Diagnostic> {
+        self.binary_level(
+            Self::parse_multiplicative,
+            &[
+                (TokenKind::Plus, BinaryOp::Add),
+                (TokenKind::Minus, BinaryOp::Sub),
+            ],
+        )
+    }
+
+    fn parse_multiplicative(&mut self) -> Result<Expr, Diagnostic> {
+        self.binary_level(
+            Self::parse_unary,
+            &[
+                (TokenKind::Star, BinaryOp::Mul),
+                (TokenKind::Slash, BinaryOp::Div),
+                (TokenKind::BackSlash, BinaryOp::IntDiv),
+                (TokenKind::Percent, BinaryOp::Mod),
+            ],
+        )
+    }
+
+    fn parse_unary(&mut self) -> Result<Expr, Diagnostic> {
+        if self.check(&TokenKind::Minus) {
+            let token = self.advance();
+            let operand = self.parse_unary()?;
+            return Ok(Expr {
+                kind: ExprKind::Unary {
+                    op: UnaryOp::Neg,
+                    operand: Box::new(operand),
+                },
+                line: token.line,
+                col: token.col,
+            });
+        }
+        self.parse_power()
+    }
+
+    fn parse_power(&mut self) -> Result<Expr, Diagnostic> {
+        let base = self.parse_postfix()?;
+        if !self.eat(&TokenKind::StarStar) {
+            return Ok(base);
+        }
+        let exponent = self.parse_unary()?;
+        Ok(Self::binary_expr(BinaryOp::Pow, base, exponent))
+    }
+
+    fn parse_dict_entries(&mut self) -> Result<Vec<(Expr, Expr)>, Diagnostic> {
+        let mut entries = Vec::new();
+        while !self.check(&TokenKind::RBrace) {
+            let key = self.parse_dict_key()?;
+            self.expect(TokenKind::Equal, "expected '=' after the key")?;
+            let value = self.parse_expression()?;
+            entries.push((key, value));
+            if !self.eat(&TokenKind::Comma) {
+                break;
+            }
+        }
+        self.expect(TokenKind::RBrace, "expected '}' to close the dictionary")?;
+        Ok(entries)
+    }
+
+    fn parse_dict_key(&mut self) -> Result<Expr, Diagnostic> {
+        if let TokenKind::Identifier(name) = self.peek_kind().clone() {
+            if self.peek_ahead(1) == &TokenKind::Equal {
+                let token = self.advance();
+                return Ok(Expr {
+                    kind: ExprKind::Str(name),
+                    line: token.line,
+                    col: token.line,
+                });
+            }
+        }
+        self.parse_expression()
+    }
 }

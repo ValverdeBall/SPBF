@@ -3,6 +3,13 @@ use std::collections::VecDeque;
 use crate::error::Diagnostic;
 use crate::token::{Token, TokenKind};
 
+struct OpenBracket {
+    opener: char,
+    closer: char,
+    line: usize,
+    col: usize,
+}
+
 pub struct Lexer {
     chars: Vec<char>,
     pos: usize,
@@ -12,7 +19,7 @@ pub struct Lexer {
     start_col: usize,
     indents: Vec<usize>,
     pending: VecDeque<Token>,
-    depth: usize,
+    brackets: Vec<OpenBracket>,
     at_line_start: bool,
 }
 
@@ -31,7 +38,7 @@ impl Lexer {
             start_col: 1,
             indents: vec![0],
             pending: VecDeque::new(),
-            depth: 0,
+            brackets: Vec::new(),
             at_line_start: true,
         }
     }
@@ -117,7 +124,7 @@ impl Lexer {
                 Some(' ') | Some('\r') => {
                     self.advance();
                 }
-                Some('\n') if self.depth > 0 => {
+                Some('\n') if !self.brackets.is_empty() => {
                     self.advance();
                 }
                 Some('/') if self.peek_next() == Some('/') => {
@@ -186,8 +193,8 @@ impl Lexer {
     }
 
     fn end_of_file(&mut self) -> Result<Token, Diagnostic> {
-        if self.depth > 0 {
-            return Err(self.error("Unclosed bracket"));
+        if let Some(open) = self.brackets.last() {
+            return Err(self.error_at(open.line, open.col, format!("Unclosed '{}'", open.opener)));
         }
         if !self.at_line_start {
             self.at_line_start = true;
