@@ -1,0 +1,6 @@
+uhh, this is my place for my rants
+
+interesting fact: this project orginally was a C project, but C got weird for me, * operator overload, infinite `malloc`s and `free`s, so it got the RIIR treatment
+(and cmake & clangd SUCKS)
+and why the f
+khm, and why the hypotenuse you'd divide your codebase into `.h`s and `.c`s??

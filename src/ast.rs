@@ -122,6 +122,11 @@ pub enum StmtKind {
         branches: Vec<(Expr, Block)>,
         else_body: Option<Block>,
     },
+    Match {
+        subject: Expr,
+        arms: Vec<MatchArm>,
+        else_body: Option<Block>,
+    },
     While {
         cond: Expr,
         body: Block,

@@ -1,0 +1,731 @@
+[
+    Stmt {
+        kind: Let {
+            name: "x",
+            value: Some(
+                Expr {
+                    kind: Binary {
+                        op: Add,
+                        left: Expr {
+                            kind: Int(
+                                "1",
+                            ),
+                            line: 1,
+                            col: 10,
+                        },
+                        right: Expr {
+                            kind: Binary {
+                                op: Mul,
+                                left: Expr {
+                                    kind: Int(
+                                        "2",
+                                    ),
+                                    line: 1,
+                                    col: 14,
+                                },
+                                right: Expr {
+                                    kind: Int(
+                                        "3",
+                                    ),
+                                    line: 1,
+                                    col: 18,
+                                },
+                            },
+                            line: 1,
+                            col: 14,
+                        },
+                    },
+                    line: 1,
+                    col: 10,
+                },
+            ),
+        },
+        line: 1,
+        col: 1,
+    },
+    Stmt {
+        kind: LetMulti {
+            names: [
+                "q",
+                "r",
+            ],
+            value: Expr {
+                kind: Call {
+                    callee: Expr {
+                        kind: Ident(
+                            "divide",
+                        ),
+                        line: 2,
+                        col: 15,
+                    },
+                    args: [
+                        Expr {
+                            kind: Ident(
+                                "x",
+                            ),
+                            line: 2,
+                            col: 22,
+                        },
+                        Expr {
+                            kind: Int(
+                                "2",
+                            ),
+                            line: 2,
+                            col: 25,
+                        },
+                    ],
+                },
+                line: 2,
+                col: 15,
+            },
+        },
+        line: 2,
+        col: 1,
+    },
+    Stmt {
+        kind: Function {
+            name: "greet",
+            def: FunctionDef {
+                params: [
+                    Param {
+                        name: "name",
+                        default: None,
+                    },
+                    Param {
+                        name: "loud",
+                        default: Some(
+                            Expr {
+                                kind: Bool(
+                                    false,
+                                ),
+                                line: 4,
+                                col: 23,
+                            },
+                        ),
+                    },
+                ],
+                body: [
+                    Stmt {
+                        kind: If {
+                            branches: [
+                                (
+                                    Expr {
+                                        kind: Ident(
+                                            "loud",
+                                        ),
+                                        line: 5,
+                                        col: 8,
+                                    },
+                                    [
+                                        Stmt {
+                                            kind: Expr(
+                                                Expr {
+                                                    kind: Call {
+                                                        callee: Expr {
+                                                            kind: Ident(
+                                                                "print",
+                                                            ),
+                                                            line: 6,
+                                                            col: 9,
+                                                        },
+                                                        args: [
+                                                            Expr {
+                                                                kind: Coalesce {
+                                                                    value: Expr {
+                                                                        kind: Ident(
+                                                                            "name",
+                                                                        ),
+                                                                        line: 6,
+                                                                        col: 15,
+                                                                    },
+                                                                    fallback: Expr {
+                                                                        kind: Str(
+                                                                            "nobody",
+                                                                        ),
+                                                                        line: 6,
+                                                                        col: 23,
+                                                                    },
+                                                                },
+                                                                line: 6,
+                                                                col: 15,
+                                                            },
+                                                        ],
+                                                    },
+                                                    line: 6,
+                                                    col: 9,
+                                                },
+                                            ),
+                                            line: 6,
+                                            col: 9,
+                                        },
+                                    ],
+                                ),
+                            ],
+                            else_body: Some(
+                                [
+                                    Stmt {
+                                        kind: Expr(
+                                            Expr {
+                                                kind: Call {
+                                                    callee: Expr {
+                                                        kind: Ident(
+                                                            "print",
+                                                        ),
+                                                        line: 8,
+                                                        col: 9,
+                                                    },
+                                                    args: [
+                                                        Expr {
+                                                            kind: Ident(
+                                                                "name",
+                                                            ),
+                                                            line: 8,
+                                                            col: 15,
+                                                        },
+                                                    ],
+                                                },
+                                                line: 8,
+                                                col: 9,
+                                            },
+                                        ),
+                                        line: 8,
+                                        col: 9,
+                                    },
+                                ],
+                            ),
+                        },
+                        line: 5,
+                        col: 5,
+                    },
+                ],
+            },
+        },
+        line: 4,
+        col: 1,
+    },
+    Stmt {
+        kind: ForRange {
+            var: "i",
+            start: Expr {
+                kind: Int(
+                    "1",
+                ),
+                line: 10,
+                col: 9,
+            },
+            stop: Expr {
+                kind: Int(
+                    "10",
+                ),
+                line: 10,
+                col: 12,
+            },
+            step: Some(
+                Expr {
+                    kind: Int(
+                        "2",
+                    ),
+                    line: 10,
+                    col: 16,
+                },
+            ),
+            body: [
+                Stmt {
+                    kind: Assign {
+                        target: Expr {
+                            kind: Ident(
+                                "x",
+                            ),
+                            line: 11,
+                            col: 5,
+                        },
+                        op: Some(
+                            Add,
+                        ),
+                        value: Expr {
+                            kind: Ident(
+                                "i",
+                            ),
+                            line: 11,
+                            col: 10,
+                        },
+                    },
+                    line: 11,
+                    col: 5,
+                },
+            ],
+        },
+        line: 10,
+        col: 1,
+    },
+    Stmt {
+        kind: Match {
+            subject: Expr {
+                kind: Ident(
+                    "x",
+                ),
+                line: 13,
+                col: 7,
+            },
+            arms: [
+                MatchArm {
+                    patterns: [
+                        Value(
+                            Expr {
+                                kind: Int(
+                                    "1",
+                                ),
+                                line: 14,
+                                col: 5,
+                            },
+                        ),
+                        Value(
+                            Expr {
+                                kind: Int(
+                                    "2",
+                                ),
+                                line: 14,
+                                col: 8,
+                            },
+                        ),
+                    ],
+                    guard: None,
+                    body: [
+                        Stmt {
+                            kind: Expr(
+                                Expr {
+                                    kind: Call {
+                                        callee: Expr {
+                                            kind: Ident(
+                                                "print",
+                                            ),
+                                            line: 14,
+                                            col: 13,
+                                        },
+                                        args: [
+                                            Expr {
+                                                kind: Str(
+                                                    "small",
+                                                ),
+                                                line: 14,
+                                                col: 19,
+                                            },
+                                        ],
+                                    },
+                                    line: 14,
+                                    col: 13,
+                                },
+                            ),
+                            line: 14,
+                            col: 13,
+                        },
+                    ],
+                },
+                MatchArm {
+                    patterns: [
+                        In(
+                            Expr {
+                                kind: Array(
+                                    [
+                                        Expr {
+                                            kind: Int(
+                                                "7",
+                                            ),
+                                            line: 15,
+                                            col: 9,
+                                        },
+                                        Expr {
+                                            kind: Int(
+                                                "8",
+                                            ),
+                                            line: 15,
+                                            col: 12,
+                                        },
+                                    ],
+                                ),
+                                line: 15,
+                                col: 8,
+                            },
+                        ),
+                    ],
+                    guard: None,
+                    body: [
+                        Stmt {
+                            kind: Expr(
+                                Expr {
+                                    kind: Call {
+                                        callee: Expr {
+                                            kind: Ident(
+                                                "print",
+                                            ),
+                                            line: 15,
+                                            col: 18,
+                                        },
+                                        args: [
+                                            Expr {
+                                                kind: Str(
+                                                    "seven-ish",
+                                                ),
+                                                line: 15,
+                                                col: 24,
+                                            },
+                                        ],
+                                    },
+                                    line: 15,
+                                    col: 18,
+                                },
+                            ),
+                            line: 15,
+                            col: 18,
+                        },
+                    ],
+                },
+                MatchArm {
+                    patterns: [],
+                    guard: Some(
+                        Expr {
+                            kind: Compare {
+                                first: Expr {
+                                    kind: Ident(
+                                        "x",
+                                    ),
+                                    line: 16,
+                                    col: 8,
+                                },
+                                rest: [
+                                    (
+                                        Gt,
+                                        Expr {
+                                            kind: Int(
+                                                "10",
+                                            ),
+                                            line: 16,
+                                            col: 12,
+                                        },
+                                    ),
+                                ],
+                            },
+                            line: 16,
+                            col: 8,
+                        },
+                    ),
+                    body: [
+                        Stmt {
+                            kind: Expr(
+                                Expr {
+                                    kind: Call {
+                                        callee: Expr {
+                                            kind: Ident(
+                                                "print",
+                                            ),
+                                            line: 16,
+                                            col: 18,
+                                        },
+                                        args: [
+                                            Expr {
+                                                kind: Str(
+                                                    "big",
+                                                ),
+                                                line: 16,
+                                                col: 24,
+                                            },
+                                        ],
+                                    },
+                                    line: 16,
+                                    col: 18,
+                                },
+                            ),
+                            line: 16,
+                            col: 18,
+                        },
+                    ],
+                },
+            ],
+            else_body: Some(
+                [
+                    Stmt {
+                        kind: Expr(
+                            Expr {
+                                kind: Call {
+                                    callee: Expr {
+                                        kind: Ident(
+                                            "print",
+                                        ),
+                                        line: 18,
+                                        col: 9,
+                                    },
+                                    args: [
+                                        Expr {
+                                            kind: Str(
+                                                "other",
+                                            ),
+                                            line: 18,
+                                            col: 15,
+                                        },
+                                    ],
+                                },
+                                line: 18,
+                                col: 9,
+                            },
+                        ),
+                        line: 18,
+                        col: 9,
+                    },
+                    Stmt {
+                        kind: Pass,
+                        line: 19,
+                        col: 9,
+                    },
+                ],
+            ),
+        },
+        line: 13,
+        col: 1,
+    },
+    Stmt {
+        kind: Let {
+            name: "add",
+            value: Some(
+                Expr {
+                    kind: Lambda(
+                        FunctionDef {
+                            params: [
+                                Param {
+                                    name: "a",
+                                    default: None,
+                                },
+                                Param {
+                                    name: "b",
+                                    default: None,
+                                },
+                            ],
+                            body: [
+                                Stmt {
+                                    kind: Return(
+                                        [
+                                            Expr {
+                                                kind: Binary {
+                                                    op: Add,
+                                                    left: Expr {
+                                                        kind: Ident(
+                                                            "a",
+                                                        ),
+                                                        line: 21,
+                                                        col: 24,
+                                                    },
+                                                    right: Expr {
+                                                        kind: Ident(
+                                                            "b",
+                                                        ),
+                                                        line: 21,
+                                                        col: 28,
+                                                    },
+                                                },
+                                                line: 21,
+                                                col: 24,
+                                            },
+                                        ],
+                                    ),
+                                    line: 21,
+                                    col: 24,
+                                },
+                            ],
+                        },
+                    ),
+                    line: 21,
+                    col: 12,
+                },
+            ),
+        },
+        line: 21,
+        col: 1,
+    },
+    Stmt {
+        kind: Let {
+            name: "doubled",
+            value: Some(
+                Expr {
+                    kind: Call {
+                        callee: Expr {
+                            kind: Ident(
+                                "map",
+                            ),
+                            line: 22,
+                            col: 16,
+                        },
+                        args: [
+                            Expr {
+                                kind: Array(
+                                    [
+                                        Expr {
+                                            kind: Int(
+                                                "1",
+                                            ),
+                                            line: 22,
+                                            col: 21,
+                                        },
+                                        Expr {
+                                            kind: Int(
+                                                "2",
+                                            ),
+                                            line: 22,
+                                            col: 24,
+                                        },
+                                        Expr {
+                                            kind: Int(
+                                                "3",
+                                            ),
+                                            line: 22,
+                                            col: 27,
+                                        },
+                                    ],
+                                ),
+                                line: 22,
+                                col: 20,
+                            },
+                            Expr {
+                                kind: Lambda(
+                                    FunctionDef {
+                                        params: [
+                                            Param {
+                                                name: "x",
+                                                default: None,
+                                            },
+                                        ],
+                                        body: [
+                                            Stmt {
+                                                kind: Return(
+                                                    [
+                                                        Expr {
+                                                            kind: Binary {
+                                                                op: Mul,
+                                                                left: Expr {
+                                                                    kind: Ident(
+                                                                        "x",
+                                                                    ),
+                                                                    line: 22,
+                                                                    col: 40,
+                                                                },
+                                                                right: Expr {
+                                                                    kind: Int(
+                                                                        "2",
+                                                                    ),
+                                                                    line: 22,
+                                                                    col: 44,
+                                                                },
+                                                            },
+                                                            line: 22,
+                                                            col: 40,
+                                                        },
+                                                    ],
+                                                ),
+                                                line: 22,
+                                                col: 40,
+                                            },
+                                        ],
+                                    },
+                                ),
+                                line: 22,
+                                col: 31,
+                            },
+                        ],
+                    },
+                    line: 22,
+                    col: 16,
+                },
+            ),
+        },
+        line: 22,
+        col: 1,
+    },
+    Stmt {
+        kind: Let {
+            name: "pick",
+            value: Some(
+                Expr {
+                    kind: Lambda(
+                        FunctionDef {
+                            params: [
+                                Param {
+                                    name: "a",
+                                    default: None,
+                                },
+                                Param {
+                                    name: "b",
+                                    default: Some(
+                                        Expr {
+                                            kind: Int(
+                                                "10",
+                                            ),
+                                            line: 23,
+                                            col: 23,
+                                        },
+                                    ),
+                                },
+                            ],
+                            body: [
+                                Stmt {
+                                    kind: Return(
+                                        [
+                                            Expr {
+                                                kind: Ternary {
+                                                    cond: Expr {
+                                                        kind: Compare {
+                                                            first: Expr {
+                                                                kind: Ident(
+                                                                    "a",
+                                                                ),
+                                                                line: 23,
+                                                                col: 35,
+                                                            },
+                                                            rest: [
+                                                                (
+                                                                    Gt,
+                                                                    Expr {
+                                                                        kind: Ident(
+                                                                            "b",
+                                                                        ),
+                                                                        line: 23,
+                                                                        col: 39,
+                                                                    },
+                                                                ),
+                                                            ],
+                                                        },
+                                                        line: 23,
+                                                        col: 35,
+                                                    },
+                                                    then_value: Expr {
+                                                        kind: Ident(
+                                                            "a",
+                                                        ),
+                                                        line: 23,
+                                                        col: 30,
+                                                    },
+                                                    else_value: Expr {
+                                                        kind: Ident(
+                                                            "b",
+                                                        ),
+                                                        line: 23,
+                                                        col: 46,
+                                                    },
+                                                },
+                                                line: 23,
+                                                col: 30,
+                                            },
+                                        ],
+                                    ),
+                                    line: 23,
+                                    col: 30,
+                                },
+                            ],
+                        },
+                    ),
+                    line: 23,
+                    col: 13,
+                },
+            ),
+        },
+        line: 23,
+        col: 1,
+    },
+]
