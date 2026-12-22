@@ -73,11 +73,11 @@ impl Parser {
     }
 
     pub fn parse_expression(&mut self) -> Result<Expr, Diagnostic> {
-        let then_value = self.parse_coalesce()?;
+        let then_value = self.parse_or()?;
         if !self.eat(&TokenKind::If) {
             return Ok(then_value);
         }
-        let cond = self.parse_coalesce()?;
+        let cond = self.parse_or()?;
         self.expect(
             TokenKind::Else,
             "expected 'else' to finish the conditional expression",
@@ -276,11 +276,11 @@ impl Parser {
     }
 
     fn parse_comparison(&mut self) -> Result<Expr, Diagnostic> {
-        let first = self.parse_additive()?;
+        let first = self.parse_coalesce()?;
         let mut rest = Vec::new();
         while let Some(op) = self.compare_op() {
             self.advance();
-            rest.push((op, self.parse_additive()?));
+            rest.push((op, self.parse_coalesce()?));
         }
         if rest.is_empty() {
             return Ok(first);
