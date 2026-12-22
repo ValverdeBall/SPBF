@@ -45,7 +45,7 @@ Early development. The language design is settled; the implementation is being b
 
 - [x] Token and diagnostic types
 - [x] Lexer
-- [ ] Parser and AST
+- [x] Parser and AST
 - [ ] Register-based bytecode compiler and interpreter
 - [ ] `.sp` bytecode files
 - [ ] JIT
