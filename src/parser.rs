@@ -73,11 +73,11 @@ impl Parser {
     }
 
     pub fn parse_expression(&mut self) -> Result<Expr, Diagnostic> {
-        let then_value = self.parse_or()?;
+        let then_value = self.parse_coalesce()?;
         if !self.eat(&TokenKind::If) {
             return Ok(then_value);
         }
-        let cond = self.parse_or()?;
+        let cond = self.parse_coalesce()?;
         self.expect(
             TokenKind::Else,
             "expected 'else' to finish the conditional expression",
