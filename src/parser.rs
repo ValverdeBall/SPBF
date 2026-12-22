@@ -73,7 +73,26 @@ impl Parser {
     }
 
     pub fn parse_expression(&mut self) -> Result<Expr, Diagnostic> {
-        self.parse_primary()
+        let then_value = self.parse_or()?;
+        if !self.eat(&TokenKind::If) {
+            return Ok(then_value);
+        }
+        let cond = self.parse_or()?;
+        self.expect(
+            TokenKind::Else,
+            "expected 'else' to finish the conditional expression",
+        )?;
+        let else_value = self.parse_expression()?;
+        let (line, col) = (then_value.line, then_value.col);
+        Ok(Expr {
+            kind: ExprKind::Ternary {
+                cond: Box::new(cond),
+                then_value: Box::new(then_value),
+                else_value: Box::new(else_value),
+            },
+            line,
+            col,
+        })
     }
 
     fn parse_primary(&mut self) -> Result<Expr, Diagnostic> {
@@ -216,9 +235,9 @@ impl Parser {
     }
 
     fn parse_coalesce(&mut self) -> Result<Expr, Diagnostic> {
-        let mut value = self.parse_or()?;
+        let mut value = self.parse_additive()?;
         while self.eat(&TokenKind::QuestionQuestion) {
-            let fallback = self.parse_or()?;
+            let fallback = self.parse_additive()?;
             let (line, col) = (value.line, value.col);
             value = Expr {
                 kind: ExprKind::Coalesce {
@@ -353,15 +372,15 @@ impl Parser {
     }
 
     fn parse_dict_key(&mut self) -> Result<Expr, Diagnostic> {
-        if let TokenKind::Identifier(name) = self.peek_kind().clone() {
-            if self.peek_ahead(1) == &TokenKind::Equal {
-                let token = self.advance();
-                return Ok(Expr {
-                    kind: ExprKind::Str(name),
-                    line: token.line,
-                    col: token.line,
-                });
-            }
+        if let TokenKind::Identifier(name) = self.peek_kind().clone()
+            && self.peek_ahead(1) == &TokenKind::Equal
+        {
+            let token = self.advance();
+            return Ok(Expr {
+                kind: ExprKind::Str(name),
+                line: token.line,
+                col: token.col,
+            });
         }
         self.parse_expression()
     }

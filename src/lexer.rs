@@ -98,6 +98,29 @@ impl Lexer {
         }
     }
 
+    fn open(&mut self, opener: char, closer: char, kind: TokenKind) -> TokenKind {
+        self.brackets.push(OpenBracket {
+            opener,
+            closer,
+            line: self.start_line,
+            col: self.start_col,
+        });
+        kind
+    }
+
+    fn close(&mut self, closer: char, kind: TokenKind) -> Result<TokenKind, Diagnostic> {
+        let Some(open) = self.brackets.pop() else {
+            return Err(self.error(format!("Unmatched '{}'", closer)));
+        };
+        if open.closer != closer {
+            return Err(self.error(format!(
+                "Expected '{}' to close the '{}' from line {}:{}, found '{}'",
+                open.closer, open.opener, open.line, open.col, closer
+            )));
+        }
+        Ok(kind)
+    }
+
     fn error_at(&self, line: usize, col: usize, message: impl Into<String>) -> Diagnostic {
         Diagnostic {
             line,
@@ -323,12 +346,12 @@ impl Lexer {
         };
 
         let kind = match c {
-            '(' => TokenKind::LParen,
-            ')' => TokenKind::RParen,
-            '[' => TokenKind::LBracket,
-            ']' => TokenKind::RBracket,
-            '{' => TokenKind::LBrace,
-            '}' => TokenKind::RBrace,
+            '(' => self.open('(', ')', TokenKind::LParen),
+            ')' => self.close(')', TokenKind::RParen)?,
+            '[' => self.open('[', ']', TokenKind::LBracket),
+            ']' => self.close(']', TokenKind::RBracket)?,
+            '{' => self.open('{', '}', TokenKind::LBrace),
+            '}' => self.close('}', TokenKind::RBrace)?,
             ',' => TokenKind::Comma,
             '.' => TokenKind::Dot,
 
@@ -379,14 +402,6 @@ impl Lexer {
 
             other => return Err(self.error(format!("Unexpected character '{}'", other))),
         };
-        match kind {
-            TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace => self.depth += 1,
-            TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => {
-                self.depth = self.depth.saturating_sub(1)
-            }
-            _ => {}
-        }
-
         Ok(self.token(kind))
     }
 
